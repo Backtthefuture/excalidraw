@@ -1,0 +1,1765 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Excalidraw · 导演演示模式（概念原型）</title>
+<style id="app-style">
+:root{
+  --ink-900:#14110f; --ink-850:#191613; --ink-800:#1f1b17; --ink-700:#2a241f; --ink-600:#3b342d;
+  --ink-500:#5d544a; --ink-400:#857b6f; --ink-300:#a9a094; --ink-200:#d2cabd;
+  --paper:#fbf8f3; --paper-2:#f3eee5; --paper-line:#e4dccf;
+  --amber:#f2a33a; --amber-hi:#ffb957; --amber-lo:#c9821f; --amber-ink:#2b1c05;
+  --live:#e5484d; --text:#f4eee5; --text-sub:#a9a094; --canvas-ink:#1e1b18;
+  --font-display:"Songti SC","Noto Serif CJK SC","Source Han Serif SC",Georgia,"Times New Roman",serif;
+  --font-body:"PingFang SC","Hiragino Sans GB","Noto Sans CJK SC","Microsoft YaHei","Segoe UI",sans-serif;
+  --font-mono:"SF Mono","JetBrains Mono","Cascadia Code",ui-monospace,Menlo,Consolas,monospace;
+  --r-sm:6px; --r-md:10px; --r-lg:16px;
+  --ease:cubic-bezier(.2,.7,.2,1);
+  --shadow-float:0 18px 40px -18px rgba(0,0,0,.7),0 1px 0 rgba(255,255,255,.04) inset;
+}
+*,*::before,*::after{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--ink-900);color:var(--text);font:14px/1.5 var(--font-body);overflow:hidden;-webkit-font-smoothing:antialiased}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+[hidden]{display:none!important}
+.ic{display:block;flex:none}
+
+/* ---------- 骨架 ---------- */
+.app{position:relative;height:100%;display:grid;grid-template-rows:auto 1fr;background:radial-gradient(120% 90% at 50% 0%,#231e1a 0%,var(--ink-900) 62%)}
+.topbar{position:relative;z-index:30;display:flex;align-items:center;gap:12px;padding:10px 16px;border-bottom:1px solid rgba(255,255,255,.07)}
+.tb-left,.tb-right{display:flex;align-items:center;gap:10px}
+.tb-center{flex:1;display:flex;justify-content:center}
+.brand{display:flex;align-items:center;gap:8px}
+.brand-mark{display:grid;place-items:center;width:28px;height:28px;border-radius:8px;background:var(--amber);color:var(--amber-ink)}
+.brand-name{font:600 17px/1.2 var(--font-display);letter-spacing:.02em}
+.brand-tag{padding:2px 8px;border-radius:999px;border:1px solid rgba(255,255,255,.14);font-size:12px;color:var(--text-sub)}
+.mode-badge{display:inline-flex;align-items:center;gap:8px;padding:4px 12px;border-radius:999px;background:var(--ink-700);border:1px solid rgba(255,255,255,.08);font-size:13px;color:var(--text-sub)}
+.mode-badge b{color:var(--text);font-weight:600}
+.mode-badge .rec{width:8px;height:8px;border-radius:50%;background:var(--live);box-shadow:0 0 0 4px rgba(229,72,77,.18)}
+.cam-readout{padding:4px 10px;border-radius:var(--r-sm);background:var(--ink-800);border:1px solid rgba(255,255,255,.07);font:12px/1.4 var(--font-mono);color:var(--text-sub);white-space:nowrap}
+
+/* ---------- 按钮 / 控件 ---------- */
+.icon-btn{display:grid;place-items:center;width:36px;height:36px;border-radius:var(--r-sm);border:1px solid transparent;background:transparent;color:var(--text);transition:background .16s var(--ease)}
+.icon-btn:hover{background:rgba(255,255,255,.08)}
+.icon-btn:disabled{opacity:.4;cursor:not-allowed}
+.btn{display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 14px;border-radius:var(--r-sm);border:1px solid rgba(255,255,255,.14);background:transparent;white-space:nowrap;transition:background .16s var(--ease),transform .12s var(--ease)}
+.btn:hover{background:rgba(255,255,255,.08)}
+.btn-amber{background:var(--amber);color:var(--amber-ink);border-color:transparent;font-weight:600}
+.btn-amber:hover{background:var(--amber-hi)}
+.btn-amber:active{background:var(--amber-lo);transform:translateY(1px)}
+.chip{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 10px;border-radius:999px;border:1px solid rgba(255,255,255,.14);background:transparent;color:var(--text-sub);font-size:13px;white-space:nowrap;transition:background .16s var(--ease),border-color .16s var(--ease),color .16s var(--ease)}
+.chip:hover{background:rgba(255,255,255,.06)}
+.chip[aria-pressed="true"]{border-color:var(--amber);color:var(--text);background:rgba(242,163,58,.14)}
+input[type=range]{width:92px;height:4px;appearance:none;-webkit-appearance:none;background:var(--ink-600);border-radius:999px;outline:none}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;border-radius:50%;background:var(--amber);border:0}
+input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:var(--amber);border:0}
+input[type=number],textarea{width:100%;background:var(--ink-700);border:1px solid rgba(255,255,255,.1);border-radius:var(--r-sm);padding:6px 8px}
+input[type=number]:focus,textarea:focus{outline:2px solid var(--amber);outline-offset:0}
+
+/* ---------- 主菜单 ---------- */
+.menu{position:absolute;top:calc(100% + 8px);left:12px;z-index:40;min-width:252px;padding:6px;background:var(--ink-850);border:1px solid rgba(255,255,255,.1);border-radius:var(--r-md);box-shadow:var(--shadow-float)}
+.menu-item{display:flex;align-items:center;gap:10px;width:100%;padding:8px 10px;border:0;background:transparent;border-radius:var(--r-sm);text-align:left}
+.menu-item:hover{background:rgba(255,255,255,.08)}
+.menu-item small{margin-left:auto;color:var(--text-sub);font:12px var(--font-mono)}
+.menu-sep{height:1px;margin:6px 4px;background:rgba(255,255,255,.08)}
+
+/* ---------- 舞台（画布） ---------- */
+.stage{position:relative;overflow:hidden;background:var(--paper);color:var(--canvas-ink);touch-action:none;cursor:grab}
+.stage.dragging{cursor:grabbing}
+.stage::before{content:"";position:absolute;inset:0;z-index:3;pointer-events:none;background:radial-gradient(120% 100% at 50% 45%,rgba(0,0,0,0) 55%,rgba(20,17,15,.16) 100%)}
+.stage::after{content:"";position:absolute;inset:0;z-index:4;pointer-events:none;opacity:.32;mix-blend-mode:multiply;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .35  0 0 0 0 .3  0 0 0 0 .25  0 0 0 .5 0'/></filter><rect width='160' height='160' filter='url(%23n)'/></svg>")}
+.scene-layer{position:absolute;left:0;top:0;transform-origin:0 0}
+.scene-layer.animating{will-change:transform}
+.scene{display:block}
+.frame-bg{fill:#fff;stroke:#d9d0c2;stroke-width:1.5}
+.frame.is-current .frame-bg{stroke:var(--amber);stroke-width:4}
+.frame-name{font:500 18px var(--font-body);fill:#8a8075}
+.t{font-family:var(--font-body);fill:var(--canvas-ink);font-size:18px}
+.t-h{font-family:var(--font-display);font-size:31px;font-weight:700}
+.t-s{font-size:15px;fill:#5d544a}
+.t-m{font-family:var(--font-mono);font-size:14px}
+.t-c{text-anchor:middle}
+.shape{fill:none;stroke:var(--canvas-ink);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.dash{stroke-dasharray:7 7}
+.fill-a{fill:#fde9c8}
+.fill-b{fill:#dfeee7}
+.fill-c{fill:#e2ecf5}
+
+/* ---------- 聚光灯 ---------- */
+.spot{position:absolute;z-index:5;pointer-events:none;border-radius:10px;box-shadow:0 0 0 200vmax rgba(20,17,15,var(--dim,.62));opacity:0;transition:opacity .22s var(--ease)}
+.spot.on{opacity:1}
+.spot::after{content:attr(data-label);position:absolute;left:0;bottom:100%;margin-bottom:10px;padding:3px 10px;border-radius:999px;background:var(--amber);color:var(--amber-ink);font:600 12px/1.5 var(--font-body);white-space:nowrap}
+.stage-hint{position:absolute;z-index:6;left:16px;top:16px;padding:6px 12px;border-radius:999px;background:rgba(25,22,19,.88);color:var(--text);font-size:13px}
+.back-btn{position:absolute;z-index:7;left:50%;top:16px;transform:translateX(-50%);box-shadow:var(--shadow-float)}
+
+/* ---------- 提词面板 ---------- */
+.notes{position:absolute;z-index:8;top:16px;right:16px;width:340px;max-height:calc(100% - 196px);display:flex;flex-direction:column;background:rgba(25,22,19,.95);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.09);border-radius:var(--r-lg);box-shadow:var(--shadow-float);overflow:hidden}
+.notes-head{display:flex;align-items:center;gap:8px;padding:10px 10px 10px 14px;border-bottom:1px solid rgba(255,255,255,.07)}
+.notes-title{display:flex;align-items:center;gap:8px;font-weight:600}
+.notes-shot{font:12px var(--font-mono);color:var(--text-sub)}
+.notes-body{display:flex;flex-direction:column;gap:12px;padding:14px;overflow:auto}
+.notes-input{min-height:132px;resize:vertical;line-height:1.7}
+.notes-read{font-size:15px;line-height:1.75;white-space:pre-wrap;word-break:break-word}
+.notes-empty{padding:16px;border:1px dashed rgba(255,255,255,.16);border-radius:var(--r-sm);color:var(--text-sub);font-size:13px}
+.notes-meta{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.notes-meta label{display:grid;gap:4px;font-size:12px;color:var(--text-sub)}
+.notes-meta input{height:32px}
+.inspect{border-top:1px solid rgba(255,255,255,.07);padding-top:10px}
+.inspect summary{cursor:pointer;font:12px var(--font-mono);color:var(--text-sub)}
+.inspect pre{margin:8px 0 0;padding:10px;border-radius:var(--r-sm);background:var(--ink-900);border:1px solid rgba(255,255,255,.06);font:12px/1.55 var(--font-mono);color:var(--ink-200);overflow:auto;max-height:180px}
+
+/* ---------- 时间轴 ---------- */
+.timeline{position:absolute;z-index:8;left:16px;right:16px;bottom:16px;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:14px;align-items:center;padding:10px 12px;background:rgba(25,22,19,.95);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.09);border-radius:var(--r-lg);box-shadow:var(--shadow-float)}
+.tl-controls{display:flex;align-items:center;gap:6px}
+.play-btn{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;border:0;background:var(--amber);color:var(--amber-ink);transition:background .16s var(--ease),transform .12s var(--ease)}
+.play-btn:hover{background:var(--amber-hi)}
+.play-btn:active{transform:scale(.95)}
+.tl-progress{min-width:64px;padding-left:6px;font:600 13px var(--font-mono);color:var(--text-sub)}
+.tl-cards{display:flex;gap:10px;overflow-x:auto;padding:2px;scrollbar-width:thin;scrollbar-color:var(--ink-600) transparent}
+.card{flex:0 0 136px;display:grid;gap:6px;padding:6px;border-radius:var(--r-md);border:1px solid rgba(255,255,255,.09);background:var(--ink-800);text-align:left;transition:transform .16s var(--ease),border-color .16s var(--ease),opacity .16s var(--ease)}
+.card:hover{transform:translateY(-2px);border-color:rgba(255,255,255,.22)}
+.card.is-current{border-color:var(--amber);box-shadow:0 0 0 1px var(--amber) inset}
+.card.dragging{opacity:.4}
+.card.drop-target{border-color:var(--amber-hi)}
+.card-thumb{position:relative;display:block;aspect-ratio:16/10;border-radius:var(--r-sm);overflow:hidden;background:#fff}
+.card-thumb svg{display:block;width:100%;height:100%}
+.card-bar{position:absolute;left:0;right:0;bottom:0;height:3px;background:rgba(0,0,0,.14)}
+.card-bar i{display:block;width:0;height:100%;background:var(--amber)}
+.card-meta{display:flex;align-items:center;gap:6px;font-size:12px}
+.card-idx{font:600 11px var(--font-mono);color:var(--amber)}
+.card-name{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text)}
+.card-dot{width:6px;height:6px;border-radius:50%;background:var(--ink-500)}
+.card.has-notes .card-dot{background:var(--amber)}
+.tl-toggles{display:flex;align-items:center;gap:8px}
+.sort-chip{font-size:12px;color:var(--text-sub)}
+.tl-empty{padding:12px;color:var(--text-sub)}
+
+/* ---------- 弹层 / toast ---------- */
+.modal{position:fixed;inset:0;z-index:60;display:grid;place-items:center;padding:16px;background:rgba(10,8,6,.72);backdrop-filter:blur(4px)}
+.modal-card{width:min(580px,100%);max-height:100%;overflow:auto;padding:24px;background:var(--ink-850);border:1px solid rgba(255,255,255,.1);border-radius:var(--r-lg);box-shadow:var(--shadow-float)}
+.modal-card h2{margin:0 0 4px;font:600 22px/1.3 var(--font-display)}
+.modal-card p{margin:0 0 16px;color:var(--text-sub)}
+.opt{display:grid;grid-template-columns:132px 1fr;align-items:center;gap:12px;padding:10px 0;border-top:1px solid rgba(255,255,255,.07)}
+.opt > span{color:var(--text-sub)}
+.seg{display:inline-flex;border:1px solid rgba(255,255,255,.14);border-radius:var(--r-sm);overflow:hidden}
+.seg button{padding:6px 12px;border:0;background:transparent;color:var(--text-sub)}
+.seg button[aria-pressed="true"]{background:rgba(242,163,58,.18);color:var(--text)}
+.limit{margin:12px 0 0;padding:12px 14px;border-radius:var(--r-sm);background:var(--ink-900);border:1px solid rgba(255,255,255,.06);font-size:13px;color:var(--text-sub)}
+.limit b{color:var(--text)}
+.limit ul{margin:6px 0 0;padding-left:18px}
+.modal-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:20px}
+.size-note{font:12px var(--font-mono);color:var(--text-sub)}
+.toast{position:fixed;z-index:70;left:50%;bottom:156px;transform:translateX(-50%);padding:10px 16px;border-radius:var(--r-md);background:var(--ink-700);border:1px solid rgba(255,255,255,.12);box-shadow:var(--shadow-float);white-space:nowrap}
+
+/* ---------- 模式可见性 ---------- */
+.app[data-mode="edit"] .only-director,.app[data-mode="edit"] .only-play,
+.app[data-mode="director"] .only-play,
+.app[data-mode="play"] .only-edit,
+.app[data-mode="play"] .only-edit-notes,
+.app[data-standalone="true"] .only-not-standalone{display:none!important}
+
+/* ---------- 动效 ---------- */
+.reveal{animation:rise .5s var(--ease) both;animation-delay:calc(var(--i,0) * 40ms)}
+@keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.001ms!important;animation-delay:0ms!important;transition-duration:.001ms!important}}
+html[data-theme="dark"] .stage{background:#171412}
+html[data-theme="dark"] .scene-layer{filter:invert(.93) hue-rotate(180deg)}
+
+/* ---------- 响应式 ---------- */
+@media (max-width:900px){
+  .topbar{padding:8px 10px;gap:8px}
+  .brand-tag,.cam-readout{display:none}
+  .notes{left:16px;right:16px;width:auto;top:auto;bottom:236px;max-height:30%}
+  .timeline{grid-template-columns:1fr;gap:8px}
+  .tl-controls,.tl-toggles{justify-content:space-between}
+  .tl-toggles{flex-wrap:wrap}
+  .card{flex-basis:112px}
+  .stage-hint{right:16px;border-radius:var(--r-sm)}
+}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<noscript><p style="padding:24px;color:#f4eee5;font-family:sans-serif">该原型由脚本渲染，请启用 JavaScript 后重新打开。</p></noscript>
+<script id="app-script">
+(function () {
+"use strict";
+
+/* 导出独立网页时会被替换为 true */
+const STANDALONE = false;
+
+/* ===== PURE-BEGIN : 无 DOM 依赖的纯函数（可单独抽出做单元测试） ===== */
+const MIN_ZOOM = 0.1;
+const MAX_ZOOM = 4;
+
+const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+
+const easeOut = (t) => 1 - Math.pow(1 - t, 3);
+
+/** 名称里的首个数字串；没有则 null */
+const firstNumber = (name) => {
+  const m = String(name == null ? "" : name).match(/\d+/);
+  return m ? parseInt(m[0], 10) : null;
+};
+
+/**
+ * 分镜排序（与 PRD §7.3 一致）：
+ * 1) 所有分镜都有 director.order → 手动顺序；
+ * 2) 否则按名称首个数字自然排序（有数字的在前）；
+ * 3) 名称不含数字 → 保持场景顺序。
+ */
+const sortShots = (frames) => {
+  const manual =
+    frames.length > 0 &&
+    frames.every((f) => typeof (f.director && f.director.order) === "number");
+  return frames
+    .map((f, i) => ({ f, i }))
+    .sort((a, b) => {
+      if (manual) {
+        return a.f.director.order - b.f.director.order || a.i - b.i;
+      }
+      const na = firstNumber(a.f.name);
+      const nb = firstNumber(b.f.name);
+      if (na !== null && nb !== null) {
+        return na - nb || a.i - b.i;
+      }
+      if (na !== null) {
+        return -1;
+      }
+      if (nb !== null) {
+        return 1;
+      }
+      return a.i - b.i;
+    })
+    .map((x) => x.f);
+};
+
+/** 等价于 zoomToFitBounds + centerScrollOn：screen = (scene + scroll) * zoom */
+const fitCamera = (frame, viewport, insets, opts) => {
+  const pad = (opts && opts.padding) || 0;
+  const bw = frame.w + pad * 2;
+  const bh = frame.h + pad * 2;
+  const availW = Math.max(120, viewport.w - insets.left - insets.right);
+  const availH = Math.max(120, viewport.h - insets.top - insets.bottom);
+  let zoom = Math.min(availW / bw, availH / bh);
+  if (opts && opts.fit === "scale-down") {
+    zoom = Math.min(zoom, 1);
+  }
+  zoom = clamp(zoom, MIN_ZOOM, MAX_ZOOM);
+  const cx = frame.x + frame.w / 2;
+  const cy = frame.y + frame.h / 2;
+  return {
+    scrollX: (insets.left + availW / 2) / zoom - cx,
+    scrollY: (insets.top + availH / 2) / zoom - cy,
+    zoom,
+  };
+};
+
+/** 与 interpolateViewport 同构：zoom 几何插值、scroll*zoom 仿射插值 → 屏幕轨迹为直线 */
+const interpolateCamera = (from, to, factor) => {
+  if (factor >= 1) {
+    return { scrollX: to.scrollX, scrollY: to.scrollY, zoom: to.zoom };
+  }
+  const zoom = from.zoom * Math.pow(to.zoom / from.zoom, factor);
+  const m =
+    to.zoom === from.zoom ? factor : (zoom - from.zoom) / (to.zoom - from.zoom);
+  return {
+    scrollX: ((1 - m) * from.scrollX * from.zoom + m * to.scrollX * to.zoom) / zoom,
+    scrollY: ((1 - m) * from.scrollY * from.zoom + m * to.scrollY * to.zoom) / zoom,
+    zoom,
+  };
+};
+
+/** 当前分镜在视口中的矩形（聚光灯挖洞用） */
+const frameScreenRect = (frame, cam) => ({
+  left: (frame.x + cam.scrollX) * cam.zoom,
+  top: (frame.y + cam.scrollY) * cam.zoom,
+  width: frame.w * cam.zoom,
+  height: frame.h * cam.zoom,
+});
+
+const formatBytes = (n) => {
+  if (n < 1024) {
+    return n + " B";
+  }
+  if (n < 1024 * 1024) {
+    return (n / 1024).toFixed(1) + " KB";
+  }
+  return (n / 1048576).toFixed(2) + " MB";
+};
+/* ===== PURE-END ===== */
+
+/* ===== Mock 数据（唯一数据源；导出独立网页时整块替换为当前状态） ===== */
+const DB = /* DB-BEGIN */ {
+  deck: {
+    transitionMs: 700,
+    dim: 62,
+    padding: 48,
+    fit: "contain",
+    autoplaySeconds: 6,
+  },
+  /* 场景顺序故意与讲述顺序不同，用来验证「按名称数字自然排序」 */
+  frames: [
+    {
+      id: "f3",
+      name: "3. 方案",
+      x: 160, y: 160, w: 640, h: 400,
+      content: `<g class="sketch" filter="url(#wobble)">
+  <rect class="shape fill-a" x="40" y="110" width="150" height="64" rx="10"/>
+  <rect class="shape fill-b" x="220" y="110" width="150" height="64" rx="10"/>
+  <rect class="shape fill-c" x="400" y="110" width="150" height="64" rx="10"/>
+  <rect class="shape fill-a" x="130" y="250" width="150" height="64" rx="10"/>
+  <rect class="shape fill-b" x="310" y="250" width="150" height="64" rx="10"/>
+  <path class="shape" d="M192 142 H214" marker-end="url(#ah)"/>
+  <path class="shape" d="M372 142 H394" marker-end="url(#ah)"/>
+  <path class="shape" d="M475 176 V212 H205 V244" marker-end="url(#ah)"/>
+  <path class="shape" d="M282 282 H304" marker-end="url(#ah)"/>
+</g>
+<text class="t t-s" x="40" y="66">一条链路：Frame → 时间轴 → 镜头 → 聚光灯 → 提词 → 网页</text>
+<text class="t t-c" x="115" y="150">分镜时间轴</text>
+<text class="t t-c" x="295" y="150">镜头推进</text>
+<text class="t t-c" x="475" y="150">聚光灯</text>
+<text class="t t-c" x="205" y="290">提词</text>
+<text class="t t-c" x="385" y="290">导出网页</text>`,
+      director: {
+        v: 1,
+        notes: "这一镜讲整体方案：五个环节串成一条链路。\n重点强调「镜头推进」和「聚光灯」是同一件事的两面——镜头决定看哪里，聚光灯决定不看哪里。\n如果时间紧，这一镜可以只讲 40 秒。",
+        camera: { padding: 72 },
+      },
+    },
+    {
+      id: "f1",
+      name: "1. 开场",
+      x: 980, y: 160, w: 640, h: 400,
+      content: `<g class="sketch" filter="url(#wobble)">
+  <rect class="shape fill-a" x="40" y="150" width="150" height="64" rx="10"/>
+  <rect class="shape fill-b" x="245" y="150" width="150" height="64" rx="10"/>
+  <rect class="shape fill-c" x="450" y="150" width="150" height="64" rx="10"/>
+  <path class="shape" d="M196 182 H236" marker-end="url(#ah)"/>
+  <path class="shape" d="M401 182 H441" marker-end="url(#ah)"/>
+</g>
+<text class="t t-h" x="40" y="80">把图画完，只是讲了一半</text>
+<text class="t t-s" x="40" y="114">Excalidraw · 导演演示模式 · 概念原型</text>
+<text class="t t-c" x="115" y="190">画</text>
+<text class="t t-c" x="320" y="190">排</text>
+<text class="t t-c" x="525" y="190">讲</text>
+<text class="t t-s" x="40" y="272">Frame 已经是一等公民，但顺序、镜头和提词还得自己张罗。</text>`,
+      director: {
+        v: 1,
+        notes: "开场 30 秒：先问一句「有多少人试过用 Excalidraw 讲方案？」\n然后抛出三个字：画、排、讲。今天只讲后两个字。",
+        duration: 8,
+      },
+    },
+    {
+      id: "f5",
+      name: "10. 总结",
+      x: 1800, y: 160, w: 640, h: 400,
+      content: `<g class="sketch" filter="url(#wobble)">
+  <path class="shape" d="M60 96 l14 14 l26 -30"/>
+  <path class="shape" d="M60 140 l14 14 l26 -30"/>
+  <path class="shape" d="M60 184 l14 14 l26 -30"/>
+  <path class="shape" d="M60 228 l14 14 l26 -30"/>
+  <rect class="shape fill-a" x="420" y="110" width="180" height="170" rx="10"/>
+</g>
+<text class="t" x="116" y="108">按 Frame 自动生成分镜</text>
+<text class="t" x="116" y="152">镜头平滑推进到当前分镜</text>
+<text class="t" x="116" y="196">区域以外自动压暗</text>
+<text class="t" x="116" y="240">提词随文件保存</text>
+<text class="t" x="440" y="152">下一步</text>
+<text class="t t-s" x="440" y="188">· 分镜内逐步动画</text>
+<text class="t t-s" x="440" y="216">· 演讲者视图</text>
+<text class="t t-s" x="440" y="244">· 只读播放器</text>
+<text class="t t-s" x="40" y="330">名字里的「10」用来验证自然排序：10 排在 2 之后，而不是字典序的前面。</text>`,
+      director: {
+        v: 1,
+        notes: "收尾：把四件事再过一遍，然后留 3 分钟提问。\n提醒听众：导出的是单个 HTML，断网也能放。",
+        duration: 9,
+      },
+    },
+    {
+      id: "f6",
+      name: "附录 A",
+      x: 160, y: 740, w: 640, h: 400,
+      content: `<g class="sketch" filter="url(#wobble)">
+  <rect class="shape" x="40" y="90" width="560" height="124" rx="10"/>
+  <rect class="shape dash" x="40" y="236" width="560" height="110" rx="10"/>
+</g>
+<text class="t t-s" x="40" y="70">数据落在哪里</text>
+<text class="t t-m" x="64" y="130">frame.customData.director</text>
+<text class="t t-m" x="64" y="160">{ v: 1, notes, order?, camera?, spotlight?, duration? }</text>
+<text class="t t-s" x="64" y="192">随 .excalidraw 落盘 · 可撤销 · 可协作</text>
+<text class="t t-s" x="64" y="274">导出：exportScene({ type: "svg", exportingFrame })</text>
+<text class="t t-s" x="64" y="304">单文件 HTML · 离线可开 · embed 不交互</text>`,
+      director: {
+        v: 1,
+        notes: "附录：被问到「备注存哪儿」时翻到这一镜。\n一句话：存在 Frame 元素自己的 customData 上，不进 appState，所以不会被导出白名单丢掉。",
+        spotlight: { dim: 78 },
+      },
+    },
+    {
+      id: "f2",
+      name: "2. 现状",
+      x: 980, y: 740, w: 640, h: 400,
+      content: `<g class="sketch" filter="url(#wobble)">
+  <rect class="shape" x="40" y="96" width="560" height="72" rx="10"/>
+  <rect class="shape" x="40" y="186" width="560" height="72" rx="10"/>
+  <rect class="shape" x="40" y="276" width="560" height="72" rx="10"/>
+</g>
+<text class="t t-s" x="40" y="70">原生 Excalidraw：适合画，不适合讲</text>
+<text class="t" x="64" y="140">Frame 只是分组容器，没有「第几镜」</text>
+<text class="t" x="64" y="230">切镜靠手动拖拽缩放，讲着讲着就丢了位置</text>
+<text class="t" x="64" y="320">备注散落在外部文档，和画面脱节</text>`,
+      director: {
+        v: 1,
+        notes: "三条痛点各念一句，不要展开。\n可以现场演示一下手动拖拽找位置有多狼狈（如果网络好）。",
+      },
+    },
+    {
+      id: "f4",
+      name: "4. 流程",
+      x: 1800, y: 740, w: 640, h: 400,
+      content: `<g class="sketch" filter="url(#wobble)">
+  <circle class="shape fill-a" cx="80" cy="150" r="28"/>
+  <circle class="shape fill-b" cx="240" cy="150" r="28"/>
+  <circle class="shape fill-c" cx="400" cy="150" r="28"/>
+  <circle class="shape fill-a" cx="560" cy="150" r="28"/>
+  <path class="shape" d="M112 150 H204" marker-end="url(#ah)"/>
+  <path class="shape" d="M272 150 H364" marker-end="url(#ah)"/>
+  <path class="shape" d="M432 150 H524" marker-end="url(#ah)"/>
+</g>
+<text class="t t-c" x="80" y="158">1</text>
+<text class="t t-c" x="240" y="158">2</text>
+<text class="t t-c" x="400" y="158">3</text>
+<text class="t t-c" x="560" y="158">4</text>
+<text class="t t-c" x="80" y="216">进入模式</text>
+<text class="t t-c" x="240" y="216">编排提词</text>
+<text class="t t-c" x="400" y="216">试播</text>
+<text class="t t-c" x="560" y="216">导出网页</text>
+<text class="t t-s" x="40" y="300">Esc 退出后，画布回到可编辑；提词和顺序已经写进文件。</text>`,
+      director: {
+        v: 1,
+        notes: "四步走：进入模式 → 编排提词 → 试播 → 导出。\n强调「退出后一切如常」，这是大家最担心的点。",
+      },
+    },
+  ],
+} /* DB-END */;
+
+/* ===== 图标：Lucide 风格内联 SVG（离线、零依赖） ===== */
+const ICONS = {
+  menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
+  play: '<polygon points="7 4 20 12 7 20 7 4"/>',
+  pause: '<rect x="6" y="4" width="4.5" height="16" rx="1"/><rect x="13.5" y="4" width="4.5" height="16" rx="1"/>',
+  prev: '<polygon points="19 20 9 12 19 4 19 20"/><path d="M5 19V5"/>',
+  next: '<polygon points="5 4 15 12 5 20 5 4"/><path d="M19 5v14"/>',
+  spot: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/>',
+  notes: '<path d="M5 4h11a2 2 0 0 1 2 2v14H7a2 2 0 0 1-2-2z"/><path d="M18 8h2v11a2 2 0 0 1-2 2"/><path d="M9 9h6M9 13h6"/>',
+  eye: '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/>',
+  eyeOff: '<path d="M10.7 5.1A9.8 9.8 0 0 1 12 5c6.4 0 10 7 10 7a13.2 13.2 0 0 1-2.2 3"/><path d="M6.6 6.6A13.5 13.5 0 0 0 2 12s3.6 7 10 7a9.7 9.7 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/><path d="M3 3l18 18"/>',
+  download: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5"/><path d="M12 15V3"/>',
+  x: '<path d="M18 6 6 18M6 6l12 12"/>',
+  film: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 4v16M17 4v16M3 9h4M3 15h4M17 9h4M17 15h4"/>',
+  target: '<circle cx="12" cy="12" r="8"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/>',
+  undo: '<path d="M3 12a9 9 0 1 0 2.6-6.4"/><path d="M3 4v5h5"/>',
+  exit: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/>',
+};
+const icon = (name, size) =>
+  '<svg class="ic" viewBox="0 0 24 24" width="' +
+  (size || 18) +
+  '" height="' +
+  (size || 18) +
+  '" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+  ICONS[name] +
+  "</svg>";
+
+/* ===== 状态 ===== */
+const state = {
+  mode: STANDALONE ? "play" : "edit", // edit | director | play
+  currentId: null,
+  playing: false, // 自动播放中
+  freeView: false, // 用户手动拖拽/缩放后离开镜头
+  spotlight: true,
+  notesVisible: true,
+  cam: { scrollX: 0, scrollY: 0, zoom: 0.45 },
+  savedCam: null,
+  auto: null, // { startedAt, duration }
+  exportOpts: { theme: "paper", includeNotes: true, dim: 62 },
+};
+
+const LS_KEY = "excalidraw-director-proto/v1";
+const DEFAULT_DB = JSON.parse(JSON.stringify(DB));
+const el = {};
+let rafId = 0;
+let sceneOrigin = { x: 0, y: 0 };
+
+const esc = (s) =>
+  String(s == null ? "" : s).replace(/[&<>"']/g, (c) =>
+    ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]),
+  );
+
+const shots = () => sortShots(DB.frames);
+const currentIndex = () => {
+  const list = shots();
+  const i = list.findIndex((f) => f.id === state.currentId);
+  return i < 0 ? 0 : i;
+};
+const currentFrame = () => shots()[currentIndex()] || null;
+
+const persist = () => {
+  if (STANDALONE) {
+    return;
+  }
+  try {
+    localStorage.setItem(
+      LS_KEY,
+      JSON.stringify({
+        deck: DB.deck,
+        frames: DB.frames.map((f) => ({ id: f.id, director: f.director })),
+      }),
+    );
+  } catch (e) {
+    /* file:// 下部分浏览器禁用 localStorage：忽略即可 */
+  }
+};
+
+const restore = () => {
+  if (STANDALONE) {
+    return;
+  }
+  try {
+    const raw = localStorage.getItem(LS_KEY);
+    if (!raw) {
+      return;
+    }
+    const saved = JSON.parse(raw);
+    if (saved && saved.deck) {
+      Object.assign(DB.deck, saved.deck);
+    }
+    (saved && saved.frames ? saved.frames : []).forEach((s) => {
+      const f = DB.frames.find((x) => x.id === s.id);
+      if (f && s.director) {
+        f.director = s.director;
+      }
+    });
+  } catch (e) {
+    /* 存档损坏时回落到默认数据 */
+  }
+};
+
+const resetData = () => {
+  DB.deck = JSON.parse(JSON.stringify(DEFAULT_DB.deck));
+  DB.frames.forEach((f, i) => {
+    f.director = JSON.parse(JSON.stringify(DEFAULT_DB.frames[i].director));
+  });
+  try {
+    localStorage.removeItem(LS_KEY);
+  } catch (e) {
+    /* ignore */
+  }
+};
+
+/* ===== 工具 ===== */
+const dimValue = () => {
+  const f = currentFrame();
+  const d = f && f.director && f.director.spotlight;
+  return typeof (d && d.dim) === "number" ? d.dim : DB.deck.dim;
+};
+
+/** 只保留有值的字段，贴近真实落盘形态 */
+const cleanDirector = (d) => {
+  const out = { v: 1 };
+  if (d.notes) {
+    out.notes = d.notes;
+  }
+  if (typeof d.order === "number") {
+    out.order = d.order;
+  }
+  if (d.camera && (d.camera.padding != null || d.camera.fit)) {
+    out.camera = {};
+    if (d.camera.padding != null) {
+      out.camera.padding = d.camera.padding;
+    }
+    if (d.camera.fit) {
+      out.camera.fit = d.camera.fit;
+    }
+  }
+  if (d.spotlight && d.spotlight.dim != null) {
+    out.spotlight = { dim: d.spotlight.dim };
+  }
+  if (typeof d.duration === "number") {
+    out.duration = d.duration;
+  }
+  return out;
+};
+
+const toast = (msg) => {
+  el.toast.textContent = msg;
+  el.toast.hidden = false;
+  clearTimeout(toast.timer);
+  toast.timer = setTimeout(() => {
+    el.toast.hidden = true;
+  }, 2600);
+};
+
+/* ===== 骨架（唯一一份；导出独立网页时复用同一份脚本重建） ===== */
+const buildApp = () => {
+  const root = document.getElementById("root");
+  root.innerHTML =
+    `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>` +
+    `<filter id="wobble" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="7" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/></filter>` +
+    `<marker id="ah" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#1e1b18"/></marker>` +
+    `<pattern id="dots" width="40" height="40" patternUnits="userSpaceOnUse"><circle cx="20" cy="20" r="1.5" fill="#d9d0c2"/></pattern>` +
+    `</defs></svg>` +
+    `<div class="app" data-mode="edit" data-standalone="false">
+  <header class="topbar">
+    <div class="tb-left">
+      <button class="icon-btn only-not-standalone" id="menuBtn" data-act="menu-toggle" aria-label="主菜单" aria-expanded="false" aria-controls="menu">${icon("menu", 20)}</button>
+      <div class="brand"><span class="brand-mark">${icon("film", 16)}</span><span class="brand-name">导演演示模式</span><span class="brand-tag">概念原型</span></div>
+    </div>
+    <div class="tb-center"><span class="mode-badge" id="modeBadge"></span></div>
+    <div class="tb-right">
+      <div class="cam-readout" id="camReadout" title="相机状态：screen = (scene + scroll) × zoom"></div>
+      <button class="btn btn-amber only-director only-not-standalone" data-act="export-open">${icon("download", 16)}<span>导出演示网页</span></button>
+    </div>
+    <div class="menu" id="menu" hidden>
+      <button class="menu-item only-edit" data-act="enter">${icon("film", 16)}<span>进入导演演示模式</span><small>Alt+Ctrl+P</small></button>
+      <button class="menu-item only-director" data-act="export-open">${icon("download", 16)}<span>导出演示网页…</span></button>
+      <div class="menu-sep only-director"></div>
+      <button class="menu-item only-director" data-act="restore-order">${icon("undo", 16)}<span>恢复自动顺序</span></button>
+      <button class="menu-item only-not-standalone" data-act="reset-data">${icon("undo", 16)}<span>重置原型数据</span></button>
+    </div>
+  </header>
+  <main class="stage" id="stage">
+    <div class="scene-layer" id="sceneLayer"></div>
+    <div class="spot" id="spot" aria-hidden="true"></div>
+    <div class="stage-hint" id="stageHint"></div>
+    <button class="btn btn-amber back-btn" id="backBtn" data-act="back-to-shot" hidden>${icon("target", 16)}<span>回到当前分镜</span></button>
+    <aside class="notes only-director" id="notes" aria-label="提词面板">
+      <header class="notes-head">
+        <span class="notes-title">${icon("notes", 16)}<span>提词</span></span>
+        <span class="notes-shot" id="notesShot"></span>
+        <button class="icon-btn" style="margin-left:auto" data-act="notes-toggle" aria-label="收起提词">${icon("x", 16)}</button>
+      </header>
+      <div class="notes-body">
+        <textarea class="notes-input only-edit-notes" id="notesInput" placeholder="写下这一镜要讲的话…"></textarea>
+        <div class="notes-read" id="notesRead" hidden></div>
+        <div class="notes-empty" id="notesEmpty" hidden>这一镜还没有提词。在「编排」状态下可以直接在这里写。</div>
+        <div class="notes-meta only-edit-notes" id="notesMeta">
+          <label>停留（秒）<input type="number" min="0" max="120" step="1" data-k="duration" placeholder="默认 ${DB.deck.autoplaySeconds}"></label>
+          <label>镜头留白<input type="number" min="0" max="240" step="8" data-k="padding" placeholder="默认 ${DB.deck.padding}"></label>
+          <label>压暗 %<input type="number" min="0" max="100" step="1" data-k="dim" placeholder="默认 ${DB.deck.dim}"></label>
+        </div>
+        <details class="inspect"><summary>frame.customData.director（落盘形态）</summary><pre id="inspect"></pre></details>
+      </div>
+    </aside>
+    <section class="timeline only-director" id="timeline" aria-label="分镜时间轴">
+      <div class="tl-controls">
+        <button class="icon-btn" id="prevBtn" data-act="prev" aria-label="上一镜">${icon("prev", 18)}</button>
+        <button class="play-btn" id="playBtn" data-act="play-toggle" aria-label="播放"></button>
+        <button class="icon-btn" id="nextBtn" data-act="next" aria-label="下一镜">${icon("next", 18)}</button>
+        <div class="tl-progress" id="progress"></div>
+      </div>
+      <div class="tl-cards" id="cards"></div>
+      <div class="tl-toggles">
+        <span class="sort-chip" id="sortChip"></span>
+        <button class="chip" id="spotBtn" data-act="spot-toggle" aria-pressed="false">${icon("spot", 15)}<span>聚光灯</span></button>
+        <input type="range" id="dimRange" min="0" max="100" step="1" aria-label="聚光灯压暗强度">
+        <button class="chip" id="notesBtn" data-act="notes-toggle" aria-pressed="true">${icon("notes", 15)}<span>提词</span></button>
+        <button class="chip only-play only-not-standalone" data-act="stop-play">${icon("exit", 15)}<span>结束放映</span></button>
+        <button class="btn only-director only-not-standalone" data-act="exit">${icon("exit", 16)}<span>退出模式</span></button>
+      </div>
+    </section>
+  </main>
+  <div class="modal" id="exportModal" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="exportTitle">
+      <h2 id="exportTitle">导出演示网页</h2>
+      <p>生成一个可离线打开的单文件 HTML：内含分镜、镜头推进、聚光灯与提词。</p>
+      <div class="opt"><span>主题</span><div class="seg" id="themeSeg">
+        <button data-theme="paper" aria-pressed="true">跟随画布（纸白）</button>
+        <button data-theme="dark" aria-pressed="false">放映室（深色）</button>
+      </div></div>
+      <div class="opt"><span>提词</span><div class="seg" id="notesSeg">
+        <button data-notes="on" aria-pressed="true">默认显示</button>
+        <button data-notes="off" aria-pressed="false">默认隐藏</button>
+      </div></div>
+      <div class="opt"><span>默认压暗强度</span><input type="range" id="exportDim" min="0" max="100" step="1" value="62"></div>
+      <div class="opt"><span>预估体积</span><span class="size-note" id="exportSize"></span></div>
+      <div class="limit"><b>原型阶段的已知限制</b>（真实实现见 PRD §10.3）
+        <ul>
+          <li>embeddable / iframe 在导出页只显示占位，不交互；</li>
+          <li>图片以 data URL 内嵌，体积随图片线性增长；</li>
+          <li>导出的是快照：不含后续编辑、协作与实时链接状态。</li>
+        </ul>
+      </div>
+      <div class="modal-actions">
+        <button class="btn" data-act="export-close">取消</button>
+        <button class="btn btn-amber" data-act="export-generate">${icon("download", 16)}<span>生成并下载 .html</span></button>
+      </div>
+    </div>
+  </div>
+  <div class="toast" id="toast" role="status" hidden></div>
+</div>`;
+
+  const q = (sel) => root.querySelector(sel);
+  Object.assign(el, {
+    app: q(".app"),
+    stage: q("#stage"),
+    sceneLayer: q("#sceneLayer"),
+    spot: q("#spot"),
+    hint: q("#stageHint"),
+    back: q("#backBtn"),
+    notes: q("#notes"),
+    notesInput: q("#notesInput"),
+    notesRead: q("#notesRead"),
+    notesEmpty: q("#notesEmpty"),
+    notesShot: q("#notesShot"),
+    notesMeta: q("#notesMeta"),
+    inspect: q("#inspect"),
+    timeline: q("#timeline"),
+    cards: q("#cards"),
+    progress: q("#progress"),
+    playBtn: q("#playBtn"),
+    prevBtn: q("#prevBtn"),
+    nextBtn: q("#nextBtn"),
+    spotBtn: q("#spotBtn"),
+    dimRange: q("#dimRange"),
+    notesBtn: q("#notesBtn"),
+    sortChip: q("#sortChip"),
+    modeBadge: q("#modeBadge"),
+    camReadout: q("#camReadout"),
+    menu: q("#menu"),
+    menuBtn: q("#menuBtn"),
+    modal: q("#exportModal"),
+    exportDim: q("#exportDim"),
+    exportSize: q("#exportSize"),
+    themeSeg: q("#themeSeg"),
+    notesSeg: q("#notesSeg"),
+    toast: q("#toast"),
+  });
+};
+
+/* ===== 渲染 ===== */
+const SCENE_PAD = 600;
+
+const renderScene = () => {
+  const b = DB.frames.reduce(
+    (acc, f) => ({
+      x1: Math.min(acc.x1, f.x),
+      y1: Math.min(acc.y1, f.y),
+      x2: Math.max(acc.x2, f.x + f.w),
+      y2: Math.max(acc.y2, f.y + f.h),
+    }),
+    { x1: Infinity, y1: Infinity, x2: -Infinity, y2: -Infinity },
+  );
+  const X = b.x1 - SCENE_PAD;
+  const Y = b.y1 - SCENE_PAD;
+  const W = b.x2 - b.x1 + SCENE_PAD * 2;
+  const H = b.y2 - b.y1 + SCENE_PAD * 2;
+  sceneOrigin = { x: X, y: Y };
+
+  let s = `<svg class="scene" xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">`;
+  s += `<rect x="0" y="0" width="${W}" height="${H}" fill="url(#dots)"/>`;
+  DB.frames.forEach((f) => {
+    const fx = f.x - X;
+    const fy = f.y - Y;
+    s +=
+      `<g class="frame" data-id="${f.id}">` +
+      `<rect class="frame-bg" x="${fx}" y="${fy}" width="${f.w}" height="${f.h}" rx="8"/>` +
+      `<text class="frame-name" x="${fx}" y="${fy - 12}">${esc(f.name)}</text>` +
+      `<g transform="translate(${fx} ${fy})">${f.content}</g></g>`;
+  });
+  el.sceneLayer.innerHTML = s + "</svg>";
+};
+
+const renderTimeline = () => {
+  const list = shots();
+  if (!list.length) {
+    el.cards.innerHTML =
+      '<div class="tl-empty">场景里还没有 Frame，先用 Frame 工具把内容分镜。</div>';
+    return;
+  }
+  el.cards.innerHTML = list
+    .map((f, i) => {
+      const hasNotes = !!(f.director && (f.director.notes || "").trim());
+      return (
+        `<button class="card reveal${f.id === state.currentId ? " is-current" : ""}${hasNotes ? " has-notes" : ""}" style="--i:${i}" data-act="goto" data-id="${f.id}" draggable="true" aria-label="第 ${i + 1} 镜：${esc(f.name)}">` +
+        `<span class="card-thumb"><svg viewBox="${f.x} ${f.y} ${f.w} ${f.h}" preserveAspectRatio="xMidYMid meet">` +
+        `<rect class="frame-bg" x="${f.x}" y="${f.y}" width="${f.w}" height="${f.h}" rx="8"/>` +
+        `<g transform="translate(${f.x} ${f.y})">${f.content}</g></svg>` +
+        `<span class="card-bar"><i></i></span></span>` +
+        `<span class="card-meta"><span class="card-idx">${String(i + 1).padStart(2, "0")}</span>` +
+        `<span class="card-name">${esc(f.name)}</span>` +
+        `<span class="card-dot" title="${hasNotes ? "已有提词" : "暂无提词"}"></span></span></button>`
+      );
+    })
+    .join("");
+};
+
+const syncNotes = () => {
+  const f = currentFrame();
+  if (!f) {
+    return;
+  }
+  const d = f.director || (f.director = { v: 1 });
+  const editing = state.mode === "director";
+  const notes = d.notes || "";
+  el.notesShot.textContent = `第 ${currentIndex() + 1} 镜 / ${shots().length}`;
+  if (el.notesInput.value !== notes) {
+    el.notesInput.value = notes;
+  }
+  el.notesInput.hidden = !editing;
+  el.notesRead.hidden = editing;
+  el.notesEmpty.hidden = editing || !!notes.trim();
+  el.notesRead.textContent = notes;
+
+  const setNum = (k, value) => {
+    const input = el.notesMeta.querySelector('[data-k="' + k + '"]');
+    const next = value == null ? "" : String(value);
+    if (input && input.value !== next && document.activeElement !== input) {
+      input.value = next;
+    }
+  };
+  setNum("duration", d.duration);
+  setNum("padding", d.camera && d.camera.padding);
+  setNum("dim", d.spotlight && d.spotlight.dim);
+  el.inspect.textContent = JSON.stringify(cleanDirector(d), null, 2);
+};
+
+const syncUI = () => {
+  const list = shots();
+  const idx = currentIndex();
+  el.app.dataset.mode = state.mode;
+  el.app.dataset.standalone = STANDALONE ? "true" : "false";
+
+  const badge =
+    state.mode === "edit"
+      ? "<b>编辑画布</b> · 原生"
+      : state.mode === "director"
+        ? "<b>导演 · 编排</b>"
+        : '<span class="rec"></span><b>导演 · 放映</b>';
+  if (el.modeBadge.innerHTML !== badge) {
+    el.modeBadge.innerHTML = badge;
+  }
+
+  el.hint.textContent =
+    state.mode === "edit"
+      ? "左上角菜单 → 进入导演演示模式"
+      : state.mode === "director"
+        ? "拖拽缩略图排序 · 右侧写提词 · 空格试播 · Esc 退出"
+        : "← → 翻页 · 空格 暂停/继续 · S 聚光灯 · N 提词" +
+          (STANDALONE ? "" : " · Esc 结束放映");
+
+  el.playBtn.innerHTML = icon(state.playing ? "pause" : "play", 20);
+  el.playBtn.setAttribute("aria-label", state.playing ? "暂停自动播放" : "播放");
+  el.prevBtn.disabled = idx <= 0;
+  el.nextBtn.disabled = idx >= list.length - 1;
+  el.progress.textContent = `${list.length ? idx + 1 : 0} / ${list.length}`;
+  el.spotBtn.setAttribute("aria-pressed", String(state.mode === "play" && state.spotlight));
+  el.dimRange.value = String(dimValue());
+  el.notesBtn.setAttribute("aria-pressed", String(state.notesVisible));
+  el.notes.hidden = !state.notesVisible;
+  el.back.hidden = !state.freeView || state.mode === "edit";
+
+  const manual =
+    list.length > 0 && list.every((f) => typeof (f.director && f.director.order) === "number");
+  el.sortChip.textContent = manual ? "顺序：手动" : "顺序：自动（名称数字 → 场景顺序）";
+
+  el.cards.querySelectorAll(".card").forEach((card) => {
+    card.classList.toggle("is-current", card.dataset.id === state.currentId);
+  });
+  el.sceneLayer.querySelectorAll(".frame").forEach((g) => {
+    g.classList.toggle(
+      "is-current",
+      state.mode !== "edit" && g.dataset.id === state.currentId,
+    );
+  });
+  syncNotes();
+};
+
+/** 相机 → 画面：与 Excalidraw 一致，screen = (scene + scroll) * zoom */
+const applyCamera = () => {
+  const cam = state.cam;
+  const tx = (sceneOrigin.x + cam.scrollX) * cam.zoom;
+  const ty = (sceneOrigin.y + cam.scrollY) * cam.zoom;
+  el.sceneLayer.style.transform =
+    "translate3d(" + tx + "px," + ty + "px,0) scale(" + cam.zoom + ")";
+
+  const f = currentFrame();
+  const on = state.mode === "play" && state.spotlight && !!f && !state.freeView;
+  el.spot.classList.toggle("on", on);
+  if (f) {
+    const r = frameScreenRect(f, cam);
+    el.spot.style.left = r.left + "px";
+    el.spot.style.top = r.top + "px";
+    el.spot.style.width = r.width + "px";
+    el.spot.style.height = r.height + "px";
+    el.spot.style.setProperty("--dim", (dimValue() / 100).toFixed(2));
+    el.spot.dataset.label = String(currentIndex() + 1).padStart(2, "0") + " · " + f.name;
+  }
+  el.camReadout.textContent =
+    "scrollX " +
+    cam.scrollX.toFixed(0) +
+    " · scrollY " +
+    cam.scrollY.toFixed(0) +
+    " · zoom " +
+    (cam.zoom * 100).toFixed(0) +
+    "%";
+};
+
+/* ===== 相机控制 ===== */
+let autoRaf = 0;
+let drag = null;
+let dragId = null;
+
+const stageSize = () => ({
+  w: el.stage.clientWidth || 1280,
+  h: el.stage.clientHeight || 720,
+});
+
+/** 等价于 setViewport 的 offsets：把时间轴 / 提词面板占掉的边让出来 */
+const insets = () => {
+  const r = el.stage.getBoundingClientRect();
+  const stacked = window.matchMedia("(max-width: 900px)").matches;
+  let right = 16;
+  let bottom = 16;
+  if (state.mode !== "edit") {
+    const t = el.timeline.getBoundingClientRect();
+    bottom = Math.max(16, r.bottom - t.top + 12);
+    if (state.notesVisible) {
+      const n = el.notes.getBoundingClientRect();
+      if (stacked) {
+        bottom += n.height + 12;
+      } else {
+        right = Math.max(16, r.right - n.left + 12);
+      }
+    }
+  }
+  return { left: 16, top: 16, right, bottom };
+};
+
+const targetFor = (frame) => {
+  const cam = (frame && frame.director && frame.director.camera) || {};
+  return fitCamera(frame, stageSize(), insets(), {
+    padding: cam.padding != null ? cam.padding : DB.deck.padding,
+    fit: cam.fit || DB.deck.fit,
+  });
+};
+
+const targetForAll = () => {
+  const b = DB.frames.reduce(
+    (acc, f) => ({
+      x1: Math.min(acc.x1, f.x),
+      y1: Math.min(acc.y1, f.y),
+      x2: Math.max(acc.x2, f.x + f.w),
+      y2: Math.max(acc.y2, f.y + f.h),
+    }),
+    { x1: Infinity, y1: Infinity, x2: -Infinity, y2: -Infinity },
+  );
+  return fitCamera(
+    { x: b.x1, y: b.y1, w: b.x2 - b.x1, h: b.y2 - b.y1 },
+    stageSize(),
+    { left: 16, top: 16, right: 16, bottom: 16 },
+    { padding: 80, fit: "scale-down" },
+  );
+};
+
+const targetForCurrent = () => {
+  const f = currentFrame();
+  return f ? targetFor(f) : targetForAll();
+};
+
+const reduceMotion = () =>
+  window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+const cancelCamera = () => {
+  if (rafId) {
+    cancelAnimationFrame(rafId);
+    rafId = 0;
+  }
+  el.sceneLayer.classList.remove("animating");
+};
+
+/** 镜头推进：几何 zoom + 仿射 pan，与 App.viewport 的 interpolateViewport 同构 */
+const animateCameraTo = (target, onDone) => {
+  cancelCamera();
+  const duration = reduceMotion() ? 0 : DB.deck.transitionMs;
+  if (duration <= 0) {
+    state.cam = target;
+    applyCamera();
+    if (onDone) {
+      onDone();
+    }
+    return;
+  }
+  const from = { scrollX: state.cam.scrollX, scrollY: state.cam.scrollY, zoom: state.cam.zoom };
+  const t0 = performance.now();
+  el.sceneLayer.classList.add("animating");
+  const stepFrame = (now) => {
+    const p = Math.min(1, (now - t0) / duration);
+    state.cam = interpolateCamera(from, target, easeOut(p));
+    applyCamera();
+    if (p < 1) {
+      rafId = requestAnimationFrame(stepFrame);
+      return;
+    }
+    rafId = 0;
+    el.sceneLayer.classList.remove("animating");
+    state.cam = target;
+    applyCamera();
+    if (onDone) {
+      onDone();
+    }
+  };
+  rafId = requestAnimationFrame(stepFrame);
+};
+
+/* ===== 自动播放 ===== */
+const shotDurationMs = (f) => {
+  const d = f && f.director && f.director.duration;
+  return (typeof d === "number" && d > 0 ? d : DB.deck.autoplaySeconds) * 1000;
+};
+
+const setBar = (ratio) => {
+  const bar = el.cards.querySelector(".card.is-current .card-bar i");
+  if (bar) {
+    bar.style.width = (clamp(ratio, 0, 1) * 100).toFixed(1) + "%";
+  }
+};
+
+const scheduleTick = () => {
+  if (autoRaf) {
+    cancelAnimationFrame(autoRaf);
+  }
+  autoRaf = requestAnimationFrame(tick);
+};
+
+const tick = () => {
+  autoRaf = 0;
+  if (!state.playing || !state.auto) {
+    return;
+  }
+  const elapsed = performance.now() - state.auto.startedAt;
+  setBar(elapsed / state.auto.duration);
+  if (elapsed < state.auto.duration) {
+    scheduleTick();
+    return;
+  }
+  const list = shots();
+  const idx = currentIndex();
+  if (idx < list.length - 1) {
+    goTo(list[idx + 1].id);
+  } else {
+    stopAuto();
+    syncUI();
+  }
+};
+
+const startAuto = () => {
+  const f = currentFrame();
+  if (!f) {
+    return;
+  }
+  state.auto = { startedAt: performance.now(), duration: shotDurationMs(f) };
+  state.playing = true;
+  scheduleTick();
+};
+
+const stopAuto = () => {
+  state.playing = false;
+  state.auto = null;
+  if (autoRaf) {
+    cancelAnimationFrame(autoRaf);
+    autoRaf = 0;
+  }
+  setBar(0);
+};
+
+/* ===== 导航 ===== */
+const scrollCardIntoView = () => {
+  const card = el.cards.querySelector(".card.is-current");
+  if (card && card.scrollIntoView) {
+    card.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }
+};
+
+const goTo = (id) => {
+  const list = shots();
+  const i = list.findIndex((f) => f.id === id);
+  if (i < 0) {
+    return;
+  }
+  state.currentId = id;
+  state.freeView = false;
+  if (state.playing) {
+    startAuto();
+  }
+  syncUI();
+  scrollCardIntoView();
+  animateCameraTo(targetFor(list[i]));
+};
+
+const step = (delta) => {
+  const list = shots();
+  const next = currentIndex() + delta;
+  if (next < 0 || next >= list.length) {
+    return;
+  }
+  goTo(list[next].id);
+};
+
+const first = () => {
+  const list = shots();
+  if (list.length) {
+    goTo(list[0].id);
+  }
+};
+
+const last = () => {
+  const list = shots();
+  if (list.length) {
+    goTo(list[list.length - 1].id);
+  }
+};
+
+/* ===== 模式切换 ===== */
+const enterDirector = () => {
+  if (state.mode !== "edit") {
+    return;
+  }
+  const list = shots();
+  if (!list.length) {
+    toast("场景里还没有 Frame，先用 Frame 工具把内容分镜");
+    return;
+  }
+  state.savedCam = { scrollX: state.cam.scrollX, scrollY: state.cam.scrollY, zoom: state.cam.zoom };
+  state.mode = "director";
+  state.spotlight = true;
+  state.notesVisible = true;
+  state.freeView = false;
+  if (!list.some((f) => f.id === state.currentId)) {
+    state.currentId = list[0].id;
+  }
+  renderTimeline();
+  syncUI();
+  scrollCardIntoView();
+  animateCameraTo(targetForCurrent());
+  toast("已进入导演模式 · 画布只读，可排序与写提词");
+};
+
+const startPlay = () => {
+  state.mode = "play";
+  state.freeView = false;
+  syncUI();
+  scrollCardIntoView();
+  animateCameraTo(targetForCurrent(), () => {
+    startAuto();
+    syncUI();
+  });
+};
+
+const togglePlay = () => {
+  if (state.mode === "director") {
+    startPlay();
+    return;
+  }
+  if (state.playing) {
+    stopAuto();
+    syncUI();
+    return;
+  }
+  const list = shots();
+  if (!list.length) {
+    return;
+  }
+  if (currentIndex() >= list.length - 1) {
+    state.currentId = list[0].id;
+  }
+  state.freeView = false;
+  syncUI();
+  scrollCardIntoView();
+  animateCameraTo(targetForCurrent(), () => {
+    startAuto();
+    syncUI();
+  });
+};
+
+const stopPlay = () => {
+  stopAuto();
+  state.mode = "director";
+  state.freeView = false;
+  syncUI();
+  const f = currentFrame();
+  if (f) {
+    animateCameraTo(targetFor(f));
+  }
+};
+
+const exitDirector = () => {
+  stopAuto();
+  state.mode = "edit";
+  state.freeView = false;
+  syncUI();
+  animateCameraTo(state.savedCam || targetForAll());
+  toast("已退出导演模式 · 画布恢复可编辑");
+};
+
+const enterFreeView = () => {
+  if (state.mode === "edit") {
+    return;
+  }
+  if (!state.freeView) {
+    state.resumeAfterBack = state.playing;
+  }
+  stopAuto();
+  cancelCamera();
+  state.freeView = true;
+  syncUI();
+};
+
+const backToShot = () => {
+  state.freeView = false;
+  syncUI();
+  animateCameraTo(targetForCurrent(), () => {
+    if (state.resumeAfterBack && state.mode === "play") {
+      startAuto();
+      syncUI();
+    }
+    state.resumeAfterBack = false;
+  });
+};
+
+const toggleSpot = () => {
+  if (state.mode !== "play") {
+    toast("聚光灯在「放映」时生效 · 按空格试播");
+    return;
+  }
+  state.spotlight = !state.spotlight;
+  syncUI();
+  applyCamera();
+};
+
+const toggleNotes = () => {
+  state.notesVisible = !state.notesVisible;
+  syncUI();
+  if (!state.freeView) {
+    const f = currentFrame();
+    if (f) {
+      animateCameraTo(targetFor(f));
+    }
+  }
+};
+
+const toggleMenu = (force) => {
+  const open = force === undefined ? el.menu.hidden : force;
+  el.menu.hidden = !open;
+  el.menuBtn.setAttribute("aria-expanded", String(open));
+};
+
+const restoreAutoOrder = () => {
+  DB.frames.forEach((f) => {
+    if (f.director) {
+      delete f.director.order;
+    }
+  });
+  persist();
+  renderTimeline();
+  syncUI();
+  if (state.mode !== "edit" && !state.freeView) {
+    const f = currentFrame();
+    if (f) {
+      animateCameraTo(targetFor(f));
+    }
+  }
+  toast("已恢复自动顺序");
+};
+
+/* ===== 导出独立演示网页 ===== */
+const buildStandaloneHtml = () => {
+  const styleText = document.getElementById("app-style").textContent;
+  const payload = JSON.stringify({
+    deck: DB.deck,
+    exportOpts: state.exportOpts,
+    frames: DB.frames.map((f) => ({
+      id: f.id,
+      name: f.name,
+      x: f.x,
+      y: f.y,
+      w: f.w,
+      h: f.h,
+      content: f.content,
+      director: cleanDirector(f.director || { v: 1 }),
+    })),
+  }).replace(/</g, "\\u003c");
+
+  const scriptText = document
+    .getElementById("app-script")
+    .textContent.replace(/\/\* DB-BEGIN \*\/[\s\S]*?\/\* DB-END \*\//, () => "/* DB-BEGIN */ " + payload + " /* DB-END */")
+    .replace("const STANDALONE = false;", () => "const STANDALONE = true;")
+    .replace(/<\/script/gi, "<\\/script");
+
+  const title = "Excalidraw 演示 · " + (DB.frames.length + " 个分镜");
+  return (
+    "<!doctype html>\n<html lang=\"zh-CN\" data-theme=\"" +
+    state.exportOpts.theme +
+    "\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1, viewport-fit=cover\">\n<title>" +
+    esc(title) +
+    "</title>\n<style>" +
+    styleText +
+    "</style>\n</head>\n<body>\n<div id=\"root\"></div>\n<script>" +
+    scriptText +
+    "<\/script>\n</body>\n</html>\n"
+  );
+};
+
+const syncExportUI = () => {
+  el.themeSeg.querySelectorAll("button").forEach((b) => {
+    b.setAttribute("aria-pressed", String(b.dataset.theme === state.exportOpts.theme));
+  });
+  el.notesSeg.querySelectorAll("button").forEach((b) => {
+    b.setAttribute("aria-pressed", String((b.dataset.notes === "on") === state.exportOpts.includeNotes));
+  });
+  el.exportSize.textContent =
+    "≈ " + formatBytes(new Blob([buildStandaloneHtml()]).size) + " · 单文件 · 零外部依赖";
+};
+
+const openExport = () => {
+  el.exportDim.value = String(state.exportOpts.dim);
+  syncExportUI();
+  el.modal.hidden = false;
+};
+
+const closeExport = () => {
+  el.modal.hidden = true;
+};
+
+const generateExport = () => {
+  const blob = new Blob([buildStandaloneHtml()], { type: "text/html;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "excalidraw-director-demo.html";
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  closeExport();
+  toast("已生成 excalidraw-director-demo.html（≈ " + formatBytes(blob.size) + "）");
+};
+
+/* ===== 事件 ===== */
+const bindEvents = () => {
+  const root = document.getElementById("root");
+
+  root.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-act]");
+    if (!btn) {
+      if (!el.menu.hidden && !e.target.closest(".menu")) {
+        toggleMenu(false);
+      }
+      return;
+    }
+    switch (btn.dataset.act) {
+      case "menu-toggle":
+        toggleMenu();
+        break;
+      case "enter":
+        toggleMenu(false);
+        enterDirector();
+        break;
+      case "exit":
+        exitDirector();
+        break;
+      case "stop-play":
+        stopPlay();
+        break;
+      case "play-toggle":
+        togglePlay();
+        break;
+      case "prev":
+        step(-1);
+        break;
+      case "next":
+        step(1);
+        break;
+      case "goto":
+        goTo(btn.dataset.id);
+        break;
+      case "spot-toggle":
+        toggleSpot();
+        break;
+      case "notes-toggle":
+        toggleNotes();
+        break;
+      case "back-to-shot":
+        backToShot();
+        break;
+      case "export-open":
+        toggleMenu(false);
+        openExport();
+        break;
+      case "export-close":
+        closeExport();
+        break;
+      case "export-generate":
+        generateExport();
+        break;
+      case "restore-order":
+        toggleMenu(false);
+        restoreAutoOrder();
+        break;
+      case "reset-data":
+        toggleMenu(false);
+        resetData();
+        renderTimeline();
+        syncUI();
+        animateCameraTo(state.mode === "edit" ? targetForAll() : targetForCurrent());
+        toast("已重置为默认演示数据");
+        break;
+      default:
+        break;
+    }
+  });
+
+  /* 画布拖拽平移（打断镜头 → 进入自由视角） */
+  el.stage.addEventListener("pointerdown", (e) => {
+    if (e.button !== 0 || e.target.closest(".notes, .timeline, .back-btn")) {
+      return;
+    }
+    drag = { id: e.pointerId, x: e.clientX, y: e.clientY, sx: state.cam.scrollX, sy: state.cam.scrollY, moved: false };
+    if (el.stage.setPointerCapture) {
+      el.stage.setPointerCapture(e.pointerId);
+    }
+  });
+  el.stage.addEventListener("pointermove", (e) => {
+    if (!drag || e.pointerId !== drag.id) {
+      return;
+    }
+    const dx = e.clientX - drag.x;
+    const dy = e.clientY - drag.y;
+    if (!drag.moved && Math.hypot(dx, dy) < 3) {
+      return;
+    }
+    if (!drag.moved) {
+      drag.moved = true;
+      el.stage.classList.add("dragging");
+      enterFreeView();
+    }
+    state.cam = {
+      zoom: state.cam.zoom,
+      scrollX: drag.sx + dx / state.cam.zoom,
+      scrollY: drag.sy + dy / state.cam.zoom,
+    };
+    applyCamera();
+  });
+  const endDrag = (e) => {
+    if (drag && e.pointerId === drag.id) {
+      drag = null;
+      el.stage.classList.remove("dragging");
+    }
+  };
+  el.stage.addEventListener("pointerup", endDrag);
+  el.stage.addEventListener("pointercancel", endDrag);
+
+  /* 滚轮缩放（以光标下的场景点为锚） */
+  el.stage.addEventListener(
+    "wheel",
+    (e) => {
+      if (e.target.closest(".notes, .timeline")) {
+        return;
+      }
+      e.preventDefault();
+      enterFreeView();
+      const r = el.stage.getBoundingClientRect();
+      const vx = e.clientX - r.left;
+      const vy = e.clientY - r.top;
+      const nextZoom = clamp(state.cam.zoom * Math.exp(-e.deltaY * 0.0015), MIN_ZOOM, MAX_ZOOM);
+      const sx = vx / state.cam.zoom - state.cam.scrollX;
+      const sy = vy / state.cam.zoom - state.cam.scrollY;
+      state.cam = { zoom: nextZoom, scrollX: vx / nextZoom - sx, scrollY: vy / nextZoom - sy };
+      applyCamera();
+    },
+    { passive: false },
+  );
+
+  /* 键盘 */
+  window.addEventListener("keydown", (e) => {
+    const t = e.target;
+    const typing = !!t && (t.tagName === "TEXTAREA" || t.tagName === "INPUT");
+
+    if (e.key === "Escape") {
+      if (!el.modal.hidden) {
+        closeExport();
+        return;
+      }
+      if (!el.menu.hidden) {
+        toggleMenu(false);
+        return;
+      }
+      if (typing) {
+        t.blur();
+        return;
+      }
+      if (STANDALONE) {
+        return;
+      }
+      if (state.mode === "play") {
+        e.preventDefault();
+        stopPlay();
+      } else if (state.mode === "director") {
+        e.preventDefault();
+        exitDirector();
+      }
+      return;
+    }
+
+    if (typing || !el.modal.hidden) {
+      return;
+    }
+    if (e.altKey && (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "p") {
+      e.preventDefault();
+      enterDirector();
+      return;
+    }
+    if (state.mode === "edit") {
+      return;
+    }
+
+    const k = e.key;
+    if (k === " ") {
+      e.preventDefault();
+      togglePlay();
+    } else if (k === "ArrowRight" || k === "PageDown") {
+      e.preventDefault();
+      step(1);
+    } else if (k === "ArrowLeft" || k === "PageUp") {
+      e.preventDefault();
+      step(-1);
+    } else if (k === "Home") {
+      e.preventDefault();
+      first();
+    } else if (k === "End") {
+      e.preventDefault();
+      last();
+    } else if (k.toLowerCase() === "s") {
+      toggleSpot();
+    } else if (k.toLowerCase() === "n") {
+      toggleNotes();
+    }
+  });
+
+  /* 提词与分镜参数 */
+  el.notesInput.addEventListener("input", () => {
+    const f = currentFrame();
+    if (!f) {
+      return;
+    }
+    f.director = f.director || { v: 1 };
+    f.director.notes = el.notesInput.value;
+    persist();
+    const card = el.cards.querySelector('.card[data-id="' + f.id + '"]');
+    if (card) {
+      card.classList.toggle("has-notes", !!(f.director.notes || "").trim());
+    }
+    el.inspect.textContent = JSON.stringify(cleanDirector(f.director), null, 2);
+  });
+
+  el.notesMeta.addEventListener("input", (e) => {
+    const input = e.target.closest("input[data-k]");
+    const f = currentFrame();
+    if (!input || !f) {
+      return;
+    }
+    const d = (f.director = f.director || { v: 1 });
+    const raw = input.value.trim();
+    const num = raw === "" ? null : Number(raw);
+    const valid = num !== null && isFinite(num) && num >= 0;
+    const k = input.dataset.k;
+    if (k === "duration") {
+      if (valid) {
+        d.duration = num;
+      } else {
+        delete d.duration;
+      }
+    } else if (k === "padding") {
+      if (valid) {
+        d.camera = d.camera || {};
+        d.camera.padding = num;
+      } else if (d.camera) {
+        delete d.camera.padding;
+      }
+    } else if (k === "dim") {
+      if (valid) {
+        d.spotlight = d.spotlight || {};
+        d.spotlight.dim = clamp(num, 0, 100);
+      } else if (d.spotlight) {
+        delete d.spotlight.dim;
+      }
+    }
+    persist();
+    el.inspect.textContent = JSON.stringify(cleanDirector(d), null, 2);
+    if (k === "dim") {
+      el.dimRange.value = String(dimValue());
+      applyCamera();
+    }
+  });
+
+  el.dimRange.addEventListener("input", () => {
+    const v = Number(el.dimRange.value);
+    const f = currentFrame();
+    DB.deck.dim = v;
+    if (f && f.director && f.director.spotlight && f.director.spotlight.dim != null) {
+      f.director.spotlight.dim = v;
+    }
+    persist();
+    applyCamera();
+  });
+
+  /* 时间轴拖拽排序（写入 director.order → 手动顺序） */
+  el.cards.addEventListener("dragstart", (e) => {
+    const card = e.target.closest(".card");
+    if (!card || state.mode !== "director") {
+      e.preventDefault();
+      return;
+    }
+    dragId = card.dataset.id;
+    card.classList.add("dragging");
+    if (e.dataTransfer) {
+      e.dataTransfer.effectAllowed = "move";
+      e.dataTransfer.setData("text/plain", dragId);
+    }
+  });
+  el.cards.addEventListener("dragover", (e) => {
+    const card = e.target.closest(".card");
+    if (!card || !dragId) {
+      return;
+    }
+    e.preventDefault();
+    card.classList.add("drop-target");
+  });
+  el.cards.addEventListener("dragleave", (e) => {
+    const card = e.target.closest(".card");
+    if (card) {
+      card.classList.remove("drop-target");
+    }
+  });
+  el.cards.addEventListener("drop", (e) => {
+    e.preventDefault();
+    const dragged = dragId;
+    dragId = null;
+    const card = e.target.closest(".card");
+    if (!card || !dragged || card.dataset.id === dragged) {
+      return;
+    }
+    const list = shots();
+    const from = list.findIndex((f) => f.id === dragged);
+    const to = list.findIndex((f) => f.id === card.dataset.id);
+    if (from < 0 || to < 0) {
+      return;
+    }
+    const next = list.slice();
+    const moved = next.splice(from, 1)[0];
+    next.splice(to, 0, moved);
+    next.forEach((f, i) => {
+      f.director = f.director || { v: 1 };
+      f.director.order = i + 1;
+    });
+    persist();
+    renderTimeline();
+    syncUI();
+    scrollCardIntoView();
+    toast("已改为手动顺序 · 菜单里可恢复自动顺序");
+  });
+  el.cards.addEventListener("dragend", () => {
+    dragId = null;
+    el.cards.querySelectorAll(".card").forEach((c) => {
+      c.classList.remove("dragging", "drop-target");
+    });
+  });
+
+  /* 导出弹层 */
+  el.modal.addEventListener("click", (e) => {
+    if (e.target === el.modal) {
+      closeExport();
+    }
+  });
+  el.themeSeg.addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-theme]");
+    if (b) {
+      state.exportOpts.theme = b.dataset.theme;
+      syncExportUI();
+    }
+  });
+  el.notesSeg.addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-notes]");
+    if (b) {
+      state.exportOpts.includeNotes = b.dataset.notes === "on";
+      syncExportUI();
+    }
+  });
+  el.exportDim.addEventListener("input", () => {
+    state.exportOpts.dim = Number(el.exportDim.value);
+    syncExportUI();
+  });
+
+  /* 尺寸变化 → 重新取景 */
+  const onResize = () => {
+    if (state.mode === "edit") {
+      cancelCamera();
+      state.cam = targetForAll();
+      applyCamera();
+      return;
+    }
+    if (state.freeView) {
+      applyCamera();
+      return;
+    }
+    cancelCamera();
+    state.cam = targetForCurrent();
+    applyCamera();
+  };
+  window.addEventListener("resize", onResize);
+  if (typeof ResizeObserver !== "undefined") {
+    new ResizeObserver(onResize).observe(el.stage);
+  }
+};
+
+/* ===== 启动 ===== */
+const boot = () => {
+  restore();
+  if (STANDALONE && DB.exportOpts) {
+    state.exportOpts = DB.exportOpts;
+    DB.deck.dim = state.exportOpts.dim;
+    state.notesVisible = !!state.exportOpts.includeNotes;
+    document.documentElement.dataset.theme = state.exportOpts.theme;
+  }
+  buildApp();
+  const list = shots();
+  state.currentId = list.length ? list[0].id : null;
+  if (STANDALONE) {
+    state.mode = "play";
+    state.spotlight = true;
+  }
+  renderScene();
+  renderTimeline();
+  syncUI();
+  state.cam = STANDALONE ? targetForCurrent() : targetForAll();
+  applyCamera();
+  bindEvents();
+  if (STANDALONE && currentFrame()) {
+    setTimeout(() => {
+      if (state.mode === "play" && !state.playing && !state.freeView) {
+        startAuto();
+        syncUI();
+      }
+    }, 700);
+  }
+};
+
+boot();
+
+})();
+</script>
+</body>
+</html>
