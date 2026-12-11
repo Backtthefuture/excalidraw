@@ -1,8 +1,8 @@
 import { MIME_TYPES } from "@excalidraw/common";
 
-import type { NonDeletedExcalidrawElement } from "@excalidraw/element/types";
-
 import { getCommonBounds } from "@excalidraw/element";
+
+import type { NonDeletedExcalidrawElement } from "@excalidraw/element/types";
 
 import { fileSave } from "../data/filesystem";
 import { t } from "../i18n";

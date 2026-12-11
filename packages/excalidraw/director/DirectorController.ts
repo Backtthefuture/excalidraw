@@ -199,15 +199,16 @@ export class DirectorController {
 
     this.stateChangeEmitter.trigger();
 
-    if (wasDirty) {
-      this.host.api.setToast({
-        message: t("director.exitSaved"),
-        closable: true,
-      });
-    }
-
+    // the toast travels with the returned appState: a separate setToast()
+    // would be queued first and then overwritten by this stale appState
     return {
-      appState: { ...this.host.state, ...snapshot },
+      appState: {
+        ...this.host.state,
+        ...snapshot,
+        toast: wasDirty
+          ? { message: t("director.exitSaved"), closable: true }
+          : this.host.state.toast,
+      },
       captureUpdate: CaptureUpdateAction.NEVER,
     };
   };

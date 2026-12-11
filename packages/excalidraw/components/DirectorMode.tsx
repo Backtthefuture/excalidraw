@@ -2,6 +2,8 @@ import clsx from "clsx";
 
 import React from "react";
 
+import { sceneCoordsToViewportCoords } from "@excalidraw/common";
+
 import { exportDirectorWebPage } from "../director/exportDirectorWebPage";
 import { getDirectorShot, type DirectorFrame } from "../director/directorData";
 import { useI18n } from "../i18n";
@@ -153,13 +155,17 @@ const SpotlightMask = ({ visible, dim }: { visible: boolean; dim: number }) => {
       if (!hole || !frame) {
         return;
       }
-      const { scrollX, scrollY, zoom, offsetLeft, offsetTop } = app.state;
-      const scale = zoom.value;
-      hole.style.transform = `translate(${
-        frame.x * scale + scrollX - offsetLeft - SPOT_PADDING
-      }px, ${frame.y * scale + scrollY - offsetTop - SPOT_PADDING}px)`;
-      hole.style.width = `${frame.width * scale + SPOT_PADDING * 2}px`;
-      hole.style.height = `${frame.height * scale + SPOT_PADDING * 2}px`;
+      // scene → viewport: (scene + scroll) * zoom, plus the canvas offset
+      const { zoom } = app.state;
+      const { x, y } = sceneCoordsToViewportCoords(
+        { sceneX: frame.x, sceneY: frame.y },
+        app.state,
+      );
+      hole.style.transform = `translate(${x - SPOT_PADDING}px, ${
+        y - SPOT_PADDING
+      }px)`;
+      hole.style.width = `${frame.width * zoom.value + SPOT_PADDING * 2}px`;
+      hole.style.height = `${frame.height * zoom.value + SPOT_PADDING * 2}px`;
     };
 
     const unsubscribe = app.api.onScrollChange(update);

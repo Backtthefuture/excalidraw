@@ -1,7 +1,6 @@
 import type {
   ExcalidrawFrameElement,
   ExcalidrawElement,
-  NonDeletedExcalidrawElement,
 } from "@excalidraw/element/types";
 
 /**

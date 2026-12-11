@@ -38,7 +38,9 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--amber); out
   margin-left: auto; font-variant-numeric: tabular-nums; color: var(--text-sub);
 }
 
-#director-stage { position: relative; overflow: hidden; background: #f3eee5; }
+/* the notes panel is absolutely positioned and takes no grid row, so the
+   stage and the control bar are pinned to their rows explicitly */
+#director-stage { grid-row: 2; min-height: 0; position: relative; overflow: hidden; background: #f3eee5; }
 #director-world {
   position: absolute; left: 0; top: 0; transform-origin: 0 0;
   will-change: transform;
@@ -68,6 +70,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--amber); out
 #director-notes-text:empty::before { content: attr(data-placeholder); color: var(--text-sub); }
 
 #director-bar {
+  grid-row: 3;
   display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 14px;
   align-items: center; padding: 10px 12px; margin: 0 16px 16px;
   background: rgba(25, 22, 19, .95); border: 1px solid rgba(255, 255, 255, .09);

@@ -1,6 +1,6 @@
 import React from "react";
 
-import { KEYS } from "@excalidraw/common";
+import { KEYS, sceneCoordsToViewportCoords } from "@excalidraw/common";
 
 import { getNonDeletedElements } from "@excalidraw/element";
 
@@ -165,9 +165,42 @@ describe("director mode", () => {
       ).toContain("director-mask--on"),
     );
 
+    // the spotlight hole sits on the current frame: scene → viewport is
+    // (scene + scroll) * zoom + canvas offset, like the scene renderer
+    await act(async () => {
+      h.app.director.focusCurrent(false);
+    });
+    const frame = h.app.director.getCurrentFrame()!;
+    const { zoom } = h.state;
+    const expected = sceneCoordsToViewportCoords(
+      { sceneX: frame.x, sceneY: frame.y },
+      h.state,
+    );
+    const hole = query(
+      '[data-testid="director-spotlight"] > div',
+    )[0] as HTMLElement;
+    const [holeX, holeY] = hole.style.transform.match(/-?[\d.]+/g)!.map(Number);
+    expect(holeX + 12).toBeCloseTo(expected.x, 5);
+    expect(holeY + 12).toBeCloseTo(expected.y, 5);
+    expect(parseFloat(hole.style.width)).toBeCloseTo(
+      frame.width * zoom.value + 24,
+      5,
+    );
+
+    // changes to notes or order are announced on exit
+    await act(async () => {
+      h.app.syncActionResult(
+        h.app.director.updateShot(frame.id, { notes: "Say this" }),
+      );
+    });
     await act(async () => {
       Keyboard.keyPress(KEYS.ESCAPE);
     });
+    await waitFor(() =>
+      expect(document.querySelector(".Toast")?.textContent).toContain(
+        "Notes and order are saved with the scene",
+      ),
+    );
 
     expect(h.app.director.getState().active).toBe(false);
     expect(h.state.viewModeEnabled).toBe(false);
