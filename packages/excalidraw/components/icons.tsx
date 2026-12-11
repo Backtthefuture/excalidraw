@@ -1950,6 +1950,39 @@ export const playerPlayIcon = createIcon(
   tablerIconProps,
 );
 
+export const directorFilmIcon = createIcon(
+  <>
+    <path stroke="none" d="M0 0h24v24H0z" fill="none"></path>
+    <path d="M4 4h16v16h-16z"></path>
+    <path d="M8 4v16M16 4v16M4 8h4M4 16h4M16 8h4M16 16h4"></path>
+  </>,
+  tablerIconProps,
+);
+
+export const directorPrevIcon = createIcon(
+  <>
+    <path stroke="none" d="M0 0h24v24H0z" fill="none"></path>
+    <path d="M15 6l-6 6l6 6"></path>
+  </>,
+  tablerIconProps,
+);
+
+export const directorNextIcon = createIcon(
+  <>
+    <path stroke="none" d="M0 0h24v24H0z" fill="none"></path>
+    <path d="M9 6l6 6l-6 6"></path>
+  </>,
+  tablerIconProps,
+);
+
+export const directorPauseIcon = createIcon(
+  <>
+    <path stroke="none" d="M0 0h24v24H0z" fill="none"></path>
+    <path d="M7 5v14M17 5v14"></path>
+  </>,
+  tablerIconProps,
+);
+
 export const playerStopFilledIcon = createIcon(
   <>
     <path stroke="none" d="M0 0h24v24H0z" fill="none"></path>

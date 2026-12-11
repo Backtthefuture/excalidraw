@@ -338,6 +338,8 @@ import {
 
 import { updateActiveTool, isSelectionLikeTool } from "../appState";
 
+import { DirectorController } from "../director/DirectorController";
+
 import ConvertElementTypePopup, {
   getConversionTypeFromElements,
   convertElementTypePopupAtom,
@@ -677,6 +679,7 @@ class App extends React.Component<AppProps, AppState> {
   onRemoveEventListenersEmitter = new Emitter<[]>();
 
   modifiers = new AppModifiers();
+  director = new DirectorController(this);
 
   api: ExcalidrawImperativeAPI;
   private elementRenderOverrides: ElementRenderOverrides = new Map();
@@ -3887,6 +3890,7 @@ class App extends React.Component<AppProps, AppState> {
     this.unmounted = true;
     this.text.destroy();
     this.viewport.destroy();
+    this.director.destroy();
     this.removeEventListeners();
     this.library.destroy();
     this.laserTrails.stop();
@@ -5212,6 +5216,12 @@ class App extends React.Component<AppProps, AppState> {
       ) {
         event.preventDefault();
         this.setState({ openDialog: { name: "imageExport" } });
+        return;
+      }
+
+      // the director mode layer claims its playback keys (incl. the page
+      // keys) before the editor's own handling
+      if (this.director.handleKeyDown(event)) {
         return;
       }
 

@@ -77,6 +77,7 @@ import type {
 } from "@excalidraw/history";
 
 import type { Action } from "./actions/types";
+import type { DirectorController } from "./director/DirectorController";
 import type { Spreadsheet } from "./charts";
 import type { ClipboardData } from "./clipboard";
 import type App from "./components/App";
@@ -1325,6 +1326,8 @@ export type AppClassProperties = {
   getName: App["getName"];
   dismissLinearEditor: App["dismissLinearEditor"];
   flowchart: App["flowchart"];
+  actionManager: App["actionManager"];
+  director: DirectorController;
   drawShape: App["drawShape"];
   arrowText: App["arrowText"];
   text: App["text"];

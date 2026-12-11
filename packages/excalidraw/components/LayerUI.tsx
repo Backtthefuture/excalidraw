@@ -44,6 +44,7 @@ import {
   UndoRedoActions,
   ZoomActions,
 } from "./Actions";
+import { DirectorMode } from "./DirectorMode";
 import { LoadingMessage } from "./LoadingMessage";
 import { MobileMenu } from "./MobileMenu";
 import { PasteChartDialog } from "./PasteChartDialog";
@@ -139,6 +140,7 @@ const DefaultMainMenu: React.FC<{
       {UIOptions.canvasActions.saveAsImage && (
         <MainMenu.DefaultItems.SaveAsImage />
       )}
+      <MainMenu.DefaultItems.DirectorMode />
       <MainMenu.DefaultItems.SearchMenu />
       <MainMenu.DefaultItems.Help />
       <MainMenu.DefaultItems.ClearCanvas />
@@ -980,6 +982,7 @@ const LayerUI = ({
             {renderWelcomeScreen && <tunnels.WelcomeScreenCenterTunnel.Out />}
             {renderUIRegions()}
           </div>
+          <DirectorMode />
           {renderSidebars()}
         </>
       )}

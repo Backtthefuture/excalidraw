@@ -1,4 +1,5 @@
 import clsx from "clsx";
+import { useSyncExternalStore } from "react";
 
 import { THEME } from "@excalidraw/common";
 
@@ -9,6 +10,7 @@ import {
   actionLoadScene,
   actionSaveToActiveFile,
   actionShortcuts,
+  actionToggleDirectorMode,
   actionToggleArrowBinding,
   actionToggleGridMode,
   actionToggleMidpointSnapping,
@@ -50,6 +52,7 @@ import {
 import {
   boltIcon,
   DeviceDesktopIcon,
+  directorFilmIcon,
   ExportIcon,
   ExportImageIcon,
   HelpIcon,
@@ -146,6 +149,38 @@ export const CommandPalette = (opts?: { className?: string }) => {
   );
 };
 CommandPalette.displayName = "CommandPalette";
+
+/** Desktop only — phone layouts have no room for the timeline. */
+export const DirectorMode = () => {
+  const { t } = useI18n();
+  const app = useApp();
+  const actionManager = useExcalidrawActionManager();
+  // plain view mode is not the director mode, so ask the director itself
+  const isActive = useSyncExternalStore(
+    app.director.subscribe,
+    app.director.getState,
+  ).active;
+
+  if (
+    app.editorInterface.formFactor === "phone" ||
+    !actionManager.isActionEnabled(actionToggleDirectorMode)
+  ) {
+    return null;
+  }
+
+  return (
+    <DropdownMenuItem
+      icon={directorFilmIcon}
+      data-testid="director-mode-button"
+      onSelect={() => actionManager.executeAction(actionToggleDirectorMode)}
+      shortcut={getShortcutFromShortcutName("toggleDirectorMode")}
+      aria-label={isActive ? t("director.exit") : t("director.title")}
+    >
+      {isActive ? t("director.exit") : t("director.title")}
+    </DropdownMenuItem>
+  );
+};
+DirectorMode.displayName = "DirectorMode";
 
 export const SearchMenu = (opts?: { className?: string }) => {
   const { t } = useI18n();

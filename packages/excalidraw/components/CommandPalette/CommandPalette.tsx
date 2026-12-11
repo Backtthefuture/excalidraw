@@ -408,6 +408,7 @@ function CommandPaletteInner({
         actionManager.actions.zoomToFitSelection,
         actionManager.actions.zenMode,
         actionManager.actions.viewMode,
+        actionManager.actions.toggleDirectorMode,
         actionManager.actions.gridMode,
         actionManager.actions.minimap,
         actionManager.actions.objectsSnapMode,
